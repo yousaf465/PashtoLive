@@ -1,0 +1,26 @@
+name: Publish signed Pashto Live 0.2.0
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-020.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'yousaf465/PashtoLive' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify and publish experimental APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          cat package020/zip.part?? > "$RUNNER_TEMP/app.zip"
+          unzip -p "$RUNNER_TEMP/app.zip" PashtoLive-0.2.0.apk > PashtoLive-0.2.0.apk
+          cp package020/SHA256SUMS .
+          sha256sum -c SHA256SUMS
+          gh release create v0.2.0 PashtoLive-0.2.0.apk SHA256SUMS --target "$GITHUB_SHA" --prerelease --title 'Pashto Live 0.2.0 • Experimental' --notes 'Android 8+ ARM64. Online translation requires an Azure Speech key and region. Offline speech requires 1.78 GB. Recorded tests produced serious translation errors and delays. Do not rely on these captions for medical, emergency or other consequential use. See README for setup.'
