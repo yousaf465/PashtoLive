@@ -4,7 +4,11 @@ targets:
     type: application
     platform: iOS
     deploymentTarget: "16.0"
-    sources: [App]
+    sources:
+      - App
+      - path: ../src/main/assets/online
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: pk.pashto.live
@@ -12,8 +16,8 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Translate spoken Pashto on this device."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        MARKETING_VERSION: 0.1.0
-        CURRENT_PROJECT_VERSION: 1
+        MARKETING_VERSION: 0.2.0
+        CURRENT_PROJECT_VERSION: 2
         TARGETED_DEVICE_FAMILY: "1,2"
     dependencies:
       - framework: build-apple/whisper.xcframework

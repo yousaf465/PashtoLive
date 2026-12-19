@@ -2,5 +2,6 @@
 <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 <uses-permission android:name="android.permission.INTERNET"/>
 <application android:icon="@drawable/icon" android:allowBackup="false" android:label="Pashto Live" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+<activity android:name=".Online" android:exported="false" android:screenOrientation="portrait"/>
 <activity android:name=".Main" android:exported="true" android:screenOrientation="portrait"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
 </application></manifest>

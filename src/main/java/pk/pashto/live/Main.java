@@ -39,7 +39,7 @@ public class Main extends Activity {
  p.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(dp(18),i.getSystemWindowInsetTop()+dp(6),dp(18),i.getSystemWindowInsetBottom()+dp(6));return i;});
  setContentView(p);
  label(p,"Pashto Live    •    پښتو",25).setTypeface(null,1);
- label(p,"OFFLINE SPEECH     /     v0.1.1",12);
+ btn(p,"Online live translation  •  v0.2.0",()->{if(live)return;if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0)requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},8);else startActivity(new Intent(this,Online.class));});
  languages=new RadioGroup(this);languages.setOrientation(0);p.addView(languages);
  for(String s:new String[]{"English","اردو","Both"}){RadioButton a=new RadioButton(this);a.setId(View.generateViewId());a.setText(s);languages.addView(a,new RadioGroup.LayoutParams(0,-2,1));}
  languages.check(languages.getChildAt(0).getId());
@@ -114,7 +114,7 @@ public class Main extends Activity {
  if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0){requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},7);return;}
  live=true;getWindow().addFlags(128);mic.setText("Stop listening");status.setText("Listening • Pashto");
  new Thread(this::capture).start();}
- public void onRequestPermissionsResult(int i,String[] p,int[] g){super.onRequestPermissionsResult(i,p,g);if(g.length>0&&g[0]==0)mic.post(()->{if(visible&&!live)startMic();});else status.setText("Allow microphone access, then tap Start.");}
+ public void onRequestPermissionsResult(int i,String[] p,int[] g){super.onRequestPermissionsResult(i,p,g);if(i==8){if(g.length>0&&g[0]==0)startActivity(new Intent(this,Online.class));else Toast.makeText(this,"Microphone permission required",Toast.LENGTH_SHORT).show();return;}if(g.length>0&&g[0]==0)mic.post(()->{if(visible&&!live)startMic();});else status.setText("Allow microphone access, then tap Start.");}
  final java.util.concurrent.atomic.AtomicInteger pending=new java.util.concurrent.atomic.AtomicInteger();
  void capture(){
  AudioRecord r=null;boolean error=false;

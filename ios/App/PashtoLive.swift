@@ -115,12 +115,14 @@ final class Speech: ObservableObject {
             }
         }
     }
+    var forward: (([Float]) -> Void)?
+    var failed: (() -> Void)?
     func start() {
         let token = session
         AVAudioSession.sharedInstance().requestRecordPermission { ok in
             DispatchQueue.main.async {
                 guard token == self.session, !self.listening else { return }
-                guard ok else { self.status = "Enable microphone access in Settings."; return }
+                guard ok else { self.failed?(); self.status = "Enable microphone access in Settings."; return }
                 do {
                     let s = AVAudioSession.sharedInstance()
                     try s.setCategory(.record, mode: .measurement)
@@ -144,7 +146,7 @@ final class Speech: ObservableObject {
                     self.listening = true
                     try self.engine.start()
                     self.status = "Listening • Pashto"
-                } catch { self.stop(); self.status = "Microphone unavailable" }
+                } catch { self.stop(); self.failed?(); self.status = "Microphone unavailable" }
             }
         }
     }
@@ -159,6 +161,7 @@ final class Speech: ObservableObject {
         status = pending > 0 ? "Finishing captions…" : "Stopped"
     }
     func receive(_ x: [Float]) {
+        if let forward { forward(x); return }
         let voiced = x.reduce(Float(0)) { $0 + $1*$1 } > Float(x.count)*0.000025
         if !voiced && audio.isEmpty { return }
         audio += x
@@ -195,6 +198,7 @@ final class Speech: ObservableObject {
         WindowGroup {
             NavigationStack {
                 VStack(spacing: 14) {
+                    NavigationLink("Online live translation") { OnlineView().navigationTitle("Online").navigationBarTitleDisplayMode(.inline) }.disabled(speech.listening)
                     Text("Experimental • Captions can be delayed or incorrect. Verify important details.").font(.footnote).foregroundColor(.secondary)
                     Picker("Captions", selection: $speech.mode) {
                         Text("English").tag(0); Text("اردو").tag(1); Text("Both").tag(2)

@@ -1,0 +1,89 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Pashto Live</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff5f2;color:#143833;font:16px/1.5 system-ui}main{max-width:660px;margin:auto;padding:24px 16px}header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:6px}header{font-size:25px;font-weight:750}i{font-style:normal;color:#087566}small,summary{font-size:14px;color:#466561}details,article{background:white;padding:16px;border-radius:18px;margin:16px 0}summary{cursor:pointer;font-weight:650}input,button{font:inherit;border:0;padding:11px;border-radius:12px;color:inherit;background:#deebe6}input{width:100%;margin:6px 0}button{cursor:pointer;font-weight:600}nav button{flex:1}button[aria-pressed=true]{background:#153e39;color:white}#mic{background:#007563;color:white;width:100%;margin-top:18px;padding:16px}#mic.on{background:#a03c32}button:disabled{opacity:.55}#status{text-align:center;margin:10px 0;font-size:14px}article div{font-size:21px;white-space:pre-wrap;overflow-wrap:anywhere}div[dir=rtl]{font:24px/1.9 serif}article div+div{border-top:1px solid #deeae5;margin-top:12px;padding-top:12px}#draft{opacity:.68}#draft:empty,[hidden]{display:none}main[data-mode=en] .ur,main[data-mode=ur] .en{display:none}label{display:block;margin-top:10px}a{color:#00685b}
+</style>
+<main id=app><header><span>Pashto <i>Online</i></span><span lang=ps dir=rtl>پښتو</span></header>
+<details open id=setup><summary>Speech connection</summary>
+<small>Use the Keys and Endpoint page of your Azure Speech resource. Audio goes to Microsoft for translation. Usage may incur charges. This page keeps your key in memory only.</small>
+<label>Region<input id=region placeholder="e.g. eastus" autocapitalize=none autocomplete=off></label>
+<label>Speech key<input type=password autocomplete=off id=key placeholder="Paste key 1 or 2"></label></details>
+<nav aria-label="Display language"><button data-mode=en aria-pressed=false>English</button><button data-mode=ur aria-pressed=false>اردو</button><button data-mode=both aria-pressed=true>Both</button></nav>
+<button id=mic>Start listening</button><p id=status role=status>Speak Pashto after the microphone connects.</p>
+<article id=draft></article><section id=log aria-live=polite></section>
+<footer><label><input type=checkbox id=original style="width:auto"> Pashto text</label><button id=copy>Copy</button><button id=clear>Clear</button></footer>
+<p><small>Keep this tab open while speaking. Pause between sentences to finalize captions. Leaving online mode or refreshing clears the conversation.</small></p></main>
+<script src="sdk.js"></script><script>
+const $=id=>document.getElementById(id),mic=$('mic'),say=t=>$('status').textContent=t
+let mode='both',rows=[],rec=null,stream=null,partial=null
+function render(){
+ $('log').replaceChildren();$('draft').replaceChildren()
+ for(const r of [...rows,partial]){
+ if(!r)continue
+ const a=r===partial?$('draft'):document.createElement('article')
+ for(const l of ['ps','en','ur']){
+ if(l==='ps'?!$('original').checked:mode!=='both'&&mode!==l)continue
+ const d=document.createElement('div');d.lang=l;d.dir=l==='en'?'ltr':'rtl'
+ d.textContent=r[l]||(r===partial?'…':'Translation unavailable');a.append(d)
+ }
+ if(r!==partial)$('log').prepend(a)
+ }
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ mode=b.dataset.mode;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()
+})
+$('original').onchange=render
+$('clear').onclick=()=>{rows=[];partial=null;render()}
+$('copy').onclick=async()=>{
+ if(!rows.length)return say('No finalized captions yet.')
+ const s=rows.map(r=>[$('original').checked&&r.ps,mode!=='ur'&&r.en,mode!=='en'&&r.ur].filter(Boolean).join('\n')).join('\n\n')
+ try{await Promise.resolve(window.AndroidMic?AndroidMic.copy(s):window.webkit.messageHandlers.copyText.postMessage(s));say('Copied in speaking order.')}catch{prompt('Copy captions',s)}
+}
+function finish(msg){
+ const old=rec;rec=null;native('stop');stream?.close();stream=null
+ try{old?.close()}catch{}
+ partial=null;render();mic.disabled=false;mic.className='';mic.textContent='Start listening';say(msg)
+}
+function native(action){
+ if(window.AndroidMic)AndroidMic.command(action)
+ else window.webkit.messageHandlers.microphone.postMessage(action)
+}
+function sendPCM(data){
+ if(!stream)return
+ const raw=atob(data), bytes=new Uint8Array(raw.length)
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+ stream.write(bytes.buffer)
+}
+function interrupted(){finish('Microphone stopped. Check microphone permission and connection.')}
+mic.onclick=async()=>{
+ if(rec){
+ native('stop');const current=rec;mic.disabled=true;say('Finishing captions…')
+ const done=()=>{if(rec===current)finish('Stopped.')}
+ setTimeout(done,5000);current.stopContinuousRecognitionAsync(done,done);return
+ }
+ const k=$('key').value.trim(),region=$('region').value.trim().toLowerCase()
+ if(!k||!(/^[a-z0-9]+$/.test(region))){$('setup').open=true;return say('Enter your Speech key and region code.')}
+ mic.disabled=true;say('Connecting…')
+ try{
+ const S=window.SpeechSDK,cfg=S.SpeechTranslationConfig.fromSubscription(k,region)
+ cfg.speechRecognitionLanguage='ps-AF';cfg.addTargetLanguage('en');cfg.addTargetLanguage('ur')
+ stream=S.AudioInputStream.createPushStream(S.AudioStreamFormat.getWaveFormatPCM(16000,16,1))
+ const r=rec=new S.TranslationRecognizer(cfg,S.AudioConfig.fromStreamInput(stream))
+ const fail=()=>{if(rec===r){$('setup').open=true;finish('Speech connection failed. Check key, region, network and quota.')}}
+ function update(e,final){
+ if(rec!==r)return
+ const a=e.result,t=a.translations
+ partial=null
+ if(a.reason===S.ResultReason.NoMatch){say('No match. Please repeat.');render();return}
+ const row={ps:a.text,en:t?.get('en'),ur:t?.get('ur')}
+ if(row.en||row.ur||row.ps){if(final)rows.push(row);else partial=row}
+ say(final&&!row.en&&!row.ur?'Translation unavailable. Check language support.':'Listening • Pashto');render()
+ }
+ r.recognizing=(_,e)=>update(e,false);r.recognized=(_,e)=>update(e,true)
+ r.canceled=(_,e)=>e.reason===S.CancellationReason.Error?fail():rec===r&&finish('Stopped.')
+ r.sessionStopped=()=>rec===r&&finish('Stopped.')
+ r.startContinuousRecognitionAsync(()=>{if(rec!==r)return
+ $('setup').open=false;mic.disabled=false;mic.textContent='Stop listening';mic.className='on';native('start');say('Listening • Pashto')},fail)
+ }catch(e){finish(e.name==='NotAllowedError'?'Allow microphone access in browser settings.':e.message)}
+}
+window.onpagehide=()=>finish('Stopped.')
+</script></html>
