@@ -1,0 +1,6 @@
+build-apple/
+Pods/
+*.zip
+*.xcworkspace/
+*.xcodeproj/
+DerivedData/

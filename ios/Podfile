@@ -1,0 +1,5 @@
+platform :ios, '16.0'
+target 'PashtoLive' do
+  use_frameworks! :linkage => :static
+  pod 'GoogleMLKit/Translate', '8.0.0'
+end
