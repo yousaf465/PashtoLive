@@ -1,0 +1,9 @@
+*.p12
+*.keystore
+*.jks
+local.properties
+pass
+.gradle/
+build/
+*.onnx
+speech.aar
