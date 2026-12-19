@@ -1,4 +1,12 @@
-# Pashto Live 0.1.1
+# Pashto Live
+
+## iPhone and iPad
+
+[SwiftUI source and setup](ios/README.md) · [Unsigned iOS builds](https://github.com/yousaf465/PashtoLive/actions/workflows/ios.yml)
+
+Requires iOS 16+ and Apple signing to install. Experimental translation can produce serious errors.
+
+## Android 0.1.1
 
 Experimental offline Pashto speech translation for Android 8+ on ARM64. [Download the signed APK](https://github.com/yousaf465/PashtoLive/releases/download/v0.1.1/PashtoLive-0.1.1.apk) and install it on your phone. On first launch, download the 1.78 GB Whisper Large v3 model over Wi-Fi. For Urdu, also download the ML Kit language pack. Choose English, Urdu or both and allow microphone access. Speak in short phrases and pause between them.
 
