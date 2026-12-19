@@ -1,8 +1,24 @@
 # Pashto Live 0.1.1
 
-Experimental offline Pashto speech translation for Android 8+ on ARM64. Download PashtoLive-0.1.1.apk and install it on your phone. On first launch, download the 1.78 GB Whisper Large v3 model over Wi-Fi. For Urdu, also download the ML Kit language pack. Choose English, Urdu or both and allow microphone access. Speak in short phrases and pause between them.
+Experimental offline Pashto speech translation for Android 8+ on ARM64. Obtain the signed PashtoLive-0.1.1.apk as described below and install it on your phone. On first launch, download the 1.78 GB Whisper Large v3 model over Wi-Fi. For Urdu, also download the ML Kit language pack. Choose English, Urdu or both and allow microphone access. Speak in short phrases and pause between them.
 
 **Accuracy warning** — Recorded Pashto tests produced incorrect facts, numbers and repetitive text. Captions may lag substantially or fail on phones with limited memory. Urdu translation uses the English result and can compound errors. Do not rely on this prototype for medical, emergency or other consequential conversations. The signed APK has not been tested on a physical phone.
+
+## Recover the signed APK from source
+
+The package directory contains a split ZIP. From the repository root on Linux run
+
+    cat package/zip.part?? > app.zip
+    unzip -o app.zip
+    sha256sum -c SHA256SUMS
+
+On Windows PowerShell run
+
+    cmd /c "copy /b package\zip.part* app.zip"
+    Expand-Archive app.zip -DestinationPath . -Force
+    Get-FileHash .\PashtoLive-0.1.1.apk
+
+Compare the result with SHA256SUMS before installing.
 
 ## Build
 
